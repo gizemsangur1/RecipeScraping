@@ -10,7 +10,6 @@ HEADERS = {
 }
 
 def search_recipes(keywords: list[str]):
-    """Arama sayfasından tarif linkleri, başlık ve görsel döner"""
     query = "+".join(keywords)
     url = f"https://www.nefisyemektarifleri.com/?s={query}"
 
@@ -26,12 +25,11 @@ def search_recipes(keywords: list[str]):
         if not raw_link:
             continue
 
-        link = raw_link.split("#")[0]  # #comments temizle
+        link = raw_link.split("#")[0]  
 
         if link not in seen_links:
             seen_links.add(link)
 
-            # Resim al
             img_el = item.select_one("img.wp-post-image")
             image_url = None
             if img_el:
@@ -58,11 +56,9 @@ def get_recipe_details(url: str):
     response.raise_for_status()
     soup = BeautifulSoup(response.text, "html.parser")
 
-    # Başlık
     title_el = soup.select_one("h1")
     title = title_el.get_text(strip=True) if title_el else None
 
-    # Kapak resmi
     img_el = soup.select_one(".recipe-image img")
     image = None
     if img_el:
@@ -74,19 +70,16 @@ def get_recipe_details(url: str):
     if not image or image.endswith(".gif"):
         image = "https://via.placeholder.com/400x300"
 
-    # Malzemeler
     ingredients_sections = []
     seen_groups = set()
 
     for section in soup.select("div.recipe-materials-div"):
         for ul_tag in section.find_all("ul", class_="recipe-materials", recursive=False):
-            # Önceki p başlığı bul
             prev_p = ul_tag.find_previous_sibling("p")
 
             group_title = "Genel"
             if prev_p:
                 text = prev_p.get_text(strip=True)
-                # Eğer boş değilse ve içinde "http" yoksa → başlık kabul et
                 if text and "http" not in text.lower():
                     group_title = text
 
@@ -98,7 +91,6 @@ def get_recipe_details(url: str):
                 })
                 seen_groups.add((group_title, tuple(items)))
 
-    # Hazırlama adımları
     steps = [li.get_text(strip=True) for li in soup.select("ol.recipe-instructions li")]
 
     return {
